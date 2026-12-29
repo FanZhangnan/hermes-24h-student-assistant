@@ -2,6 +2,7 @@ name: 测试与发布守门
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -16,9 +17,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        # 3.9 是 macOS 自带 python3 的版本，也是本项目承诺的最低版本；3.14 是当前最新稳定版
-        python-version: ["3.9", "3.14"]
+        include:
+          # 3.9 是本项目承诺的最低版本（macOS 自带的 python3）。
+          # Ubuntu 26.04 镜像已不提供 3.9，所以最低版本固定在 24.04 上测。
+          - os: ubuntu-24.04
+            python-version: "3.9"
+          - os: ubuntu-latest
+            python-version: "3.14"
+          - os: macos-latest
+            python-version: "3.14"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
