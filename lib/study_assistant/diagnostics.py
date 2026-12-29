@@ -2,6 +2,7 @@ import ipaddress
 import json
 import re
 import sqlite3
+from contextlib import closing
 import struct
 import urllib.request
 import zlib
@@ -219,7 +220,7 @@ def _database_check(database):
             remediation="请在当前 Profile 中运行 `24h_assistant.py init`。",
         )
     try:
-        with sqlite3.connect(str(database)) as connection:
+        with closing(sqlite3.connect(str(database))) as connection:
             connection.execute("SELECT version FROM schema_migrations LIMIT 1").fetchone()
     except (OSError, sqlite3.Error):
         return DiagnosticCheck(
