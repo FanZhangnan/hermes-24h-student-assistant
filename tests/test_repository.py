@@ -2,6 +2,7 @@ import importlib
 import os
 import pathlib
 import sqlite3
+from contextlib import closing
 import stat
 import tempfile
 import unittest
@@ -89,7 +90,7 @@ class RepositoryTest(unittest.TestCase):
         repo = Repository(self.home / "assistant.db")
         repo.initialize()
 
-        with sqlite3.connect(repo.database) as connection:
+        with closing(sqlite3.connect(repo.database)) as connection:
             names = {
                 row[0]
                 for row in connection.execute(
@@ -126,7 +127,7 @@ class RepositoryTest(unittest.TestCase):
         repo = Repository(self.home / "assistant.db")
         repo.initialize()
 
-        with sqlite3.connect(repo.database) as connection:
+        with closing(sqlite3.connect(repo.database)) as connection:
             tables = {
                 row[0]
                 for row in connection.execute(
@@ -196,7 +197,7 @@ class RepositoryTest(unittest.TestCase):
         repo.set_primary_delivery(DeliveryTarget("discord", "discord:#study"))
 
         self.assertEqual(repo.get_primary_delivery().platform, "discord")
-        with sqlite3.connect(repo.database) as connection:
+        with closing(sqlite3.connect(repo.database)) as connection:
             primary_count = connection.execute(
                 "SELECT COUNT(*) FROM delivery_target WHERE is_primary = 1"
             ).fetchone()[0]
@@ -210,7 +211,7 @@ class RepositoryTest(unittest.TestCase):
         repo.set_consent("vision_processing", False, "2037-07-29")
 
         self.assertFalse(repo.list_consents()["vision_processing"])
-        with sqlite3.connect(repo.database) as connection:
+        with closing(sqlite3.connect(repo.database)) as connection:
             row = connection.execute(
                 "SELECT granted_at, revoked_at FROM module_consent "
                 "WHERE module = 'vision_processing'"
@@ -224,7 +225,7 @@ class RepositoryTest(unittest.TestCase):
 
         repo.set_policy("course", 60, "22:30", "07:00")
 
-        with sqlite3.connect(repo.database) as connection:
+        with closing(sqlite3.connect(repo.database)) as connection:
             row = connection.execute(
                 "SELECT lead_minutes, quiet_start, quiet_end "
                 "FROM reminder_policy WHERE event_type = 'course'"
@@ -239,7 +240,7 @@ class RepositoryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "complete、later 或 useless"):
             repo.record_feedback("reminder-1", "clicked")
 
-        with sqlite3.connect(repo.database) as connection:
+        with closing(sqlite3.connect(repo.database)) as connection:
             actions = connection.execute(
                 "SELECT action FROM reminder_feedback ORDER BY id"
             ).fetchall()

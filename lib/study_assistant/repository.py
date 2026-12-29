@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -320,11 +321,23 @@ class Repository:
     def __init__(self, database):
         self.database = Path(database)
 
+    @contextmanager
     def _connect(self):
+        """Open a connection, commit on success, roll back on error, always close.
+
+        ``with sqlite3.connect(...)`` only manages the transaction and leaves the
+        connection open. An open WAL connection keeps committed rows in the
+        ``-wal`` file, so removing or replacing that file loses them, and
+        Python 3.13+ reports the leak as a ResourceWarning.
+        """
         connection = sqlite3.connect(str(self.database))
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        return connection
+        try:
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def initialize(self):
         self.database.parent.mkdir(parents=True, exist_ok=True)
